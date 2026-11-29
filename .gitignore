@@ -19,3 +19,4 @@ Thumbs.db
 
 # Secrets (none needed, but just in case)
 .env
+*.tmp
