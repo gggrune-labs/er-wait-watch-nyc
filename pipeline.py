@@ -22,7 +22,7 @@ import duckdb
 REPO_ROOT = Path(__file__).resolve().parent
 RAW_DIR = REPO_ROOT / "data" / "raw"
 DB_PATH = REPO_ROOT / "data" / "er_wait_watch.duckdb"
-
+SQL_DIR = REPO_ROOT / "sql"
 
 def fingerprint_rows(rows):
     """SHA-256 of the rows only, in a fixed text form.
@@ -110,20 +110,29 @@ def build_ledger(con):
     print(f"Ledger: {len(entries)} raw file(s) found, {loaded} to load, {len(entries) - loaded} duplicate(s) skipped")
 
 
+def run_sql(con, filename):
+    """Run one SQL file. Paths inside the SQL are relative to the repo root."""
+    path = SQL_DIR / filename
+    con.execute(path.read_text())
+    print(f"Ran {filename}")
+
+
 def main():
+    import os
+    os.chdir(REPO_ROOT)  # so 'data/raw/...' in the SQL matches the ledger's file paths
+
     con = duckdb.connect(str(DB_PATH))
     try:
         build_ledger(con)
+        run_sql(con, "01_raw.sql")
         con.sql("""
-            SELECT release_date, row_count, should_load,
-                   left(row_hash, 12) AS row_hash_start,
-                   file_path
-            FROM _load_ledger
-            ORDER BY file_path
+            SELECT release_date, count(*) AS rows, count(DISTINCT facility_id) AS hospitals
+            FROM raw_hospital_measures
+            GROUP BY release_date
+            ORDER BY release_date
         """).show()
     finally:
         con.close()
-
 
 if __name__ == "__main__":
     main()
