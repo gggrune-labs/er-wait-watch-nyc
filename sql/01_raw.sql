@@ -1,7 +1,7 @@
 -- Raw layer: every row from every raw JSON file the ledger approved, kept as text.
 -- One row per hospital, per measure, per release. No cleaning happens here.
 
-CREATE TABLE raw_hospital_measures AS
+CREATE OR REPLACE TABLE raw_hospital_measures AS
 WITH files AS (
     SELECT
         filename,

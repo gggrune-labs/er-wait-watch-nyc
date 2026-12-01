@@ -7,7 +7,8 @@ result (idempotent). The database file itself isn't committed; anyone can rebuil
 
 Steps:
     1. Load ledger: fingerprint each raw file, verify it, decide whether to load it.
-    (Raw, staging and mart SQL steps are added here as they're built.)
+    2. Raw layer (sql/01_raw.sql): load approved raw files into one table, all text.
+    3. Staging layer (sql/02_staging.sql): NYC hospitals, OP-18 measures, typed.
 
 Usage:
     python pipeline.py
@@ -15,6 +16,7 @@ Usage:
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import duckdb
@@ -23,6 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parent
 RAW_DIR = REPO_ROOT / "data" / "raw"
 DB_PATH = REPO_ROOT / "data" / "er_wait_watch.duckdb"
 SQL_DIR = REPO_ROOT / "sql"
+
 
 def fingerprint_rows(rows):
     """SHA-256 of the rows only, in a fixed text form.
@@ -118,21 +121,27 @@ def run_sql(con, filename):
 
 
 def main():
-    import os
     os.chdir(REPO_ROOT)  # so 'data/raw/...' in the SQL matches the ledger's file paths
 
     con = duckdb.connect(str(DB_PATH))
     try:
         build_ledger(con)
         run_sql(con, "01_raw.sql")
+        run_sql(con, "02_staging.sql")
         con.sql("""
-            SELECT release_date, count(*) AS rows, count(DISTINCT facility_id) AS hospitals
-            FROM raw_hospital_measures
+            SELECT release_date,
+                   count(*)                                        AS rows,
+                   count(DISTINCT facility_id)                     AS nyc_hospitals,
+                   count(*) FILTER (WHERE measure_id = 'OP_18b')   AS op18b_rows,
+                   count(*) FILTER (WHERE measure_id = 'OP_18b'
+                                    AND score_minutes IS NULL)     AS op18b_missing
+            FROM stg_ed_wait_times
             GROUP BY release_date
             ORDER BY release_date
         """).show()
     finally:
         con.close()
+
 
 if __name__ == "__main__":
     main()
