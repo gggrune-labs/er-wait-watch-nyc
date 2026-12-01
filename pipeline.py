@@ -128,17 +128,16 @@ def main():
         build_ledger(con)
         run_sql(con, "01_raw.sql")
         run_sql(con, "02_staging.sql")
+        run_sql(con, "03_mart_hospital_trend.sql")
         con.sql("""
-            SELECT release_date,
-                   count(*)                                        AS rows,
-                   count(DISTINCT facility_id)                     AS nyc_hospitals,
-                   count(*) FILTER (WHERE measure_id = 'OP_18b')   AS op18b_rows,
-                   count(*) FILTER (WHERE measure_id = 'OP_18b'
-                                    AND score_minutes IS NULL)     AS op18b_missing
-            FROM stg_ed_wait_times
-            GROUP BY release_date
-            ORDER BY release_date
-        """).show()
+            SELECT nyc_rank, hospitals_ranked AS of_n, facility_name, borough,
+                   score_minutes, prev_score_minutes, change_minutes,
+                   nyc_median_minutes, is_worse_than_last_release AS worse,
+                   is_better_than_last_release AS better
+            FROM mart_hospital_trend
+            WHERE release_date = (SELECT max(release_date) FROM mart_hospital_trend)
+            ORDER BY nyc_rank NULLS LAST
+        """).show(max_rows=40)
     finally:
         con.close()
 
