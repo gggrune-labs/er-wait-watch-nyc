@@ -122,13 +122,14 @@ def run_sql(con, filename):
 
 def main():
     os.chdir(REPO_ROOT)  # so 'data/raw/...' in the SQL matches the ledger's file paths
-
     con = duckdb.connect(str(DB_PATH))
     try:
         build_ledger(con)
         run_sql(con, "01_raw.sql")
         run_sql(con, "02_staging.sql")
         run_sql(con, "03_mart_hospital_trend.sql")
+        (REPO_ROOT / "exports" / "tableau").mkdir(parents=True, exist_ok=True)
+        run_sql(con, "04_export.sql")
         con.sql("""
             SELECT nyc_rank, hospitals_ranked AS of_n, facility_name, borough,
                    score_minutes, prev_score_minutes, change_minutes,
