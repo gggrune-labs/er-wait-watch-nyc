@@ -23,7 +23,7 @@ Pick a hospital to see its median ER wait, change since last quarter, NYC rank (
 
 ## What it shows
 
-Latest release (measurement window Jan to Dec 2025), 31 NYC hospitals with a reported score:
+Latest release (measurement window Jan to Dec 2025), 33 NYC hospitals appear in every release. 2 are specialty hospitals (NY Eye and Ear Infirmary of Mount Sinai and Hospital for Special Surgery) with no reported ED wait time; CMS footnote 5 marks them "Results are not available for this reporting period," so comparisons cover 31.
 
 - **NYC median:** 215 minutes.
 - **Range:** 136 minutes (Harlem Hospital Center) to 300 minutes (NewYork-Presbyterian/Queens).
